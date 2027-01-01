@@ -1,5 +1,12 @@
+name: Get Caller Identity
+
 on:
   workflow_dispatch:
+    inputs:
+      aws_role_arn:
+        description: AWS role ARN (optional if AWS_ROLE_ARN is configured)
+        required: false
+        type: string
 
 jobs:
   get_caller_identity:
@@ -9,11 +16,20 @@ jobs:
     permissions:
       id-token: write
       contents: read
+    env:
+      AWS_ROLE_ARN: ${{ inputs.aws_role_arn || vars.AWS_ROLE_ARN }}
     steps:
+      - name: Validate AWS role configuration
+        run: |
+          if [ -z "$AWS_ROLE_ARN" ]; then
+            echo "::error::Set the AWS_ROLE_ARN Actions variable in the dev environment or provide aws_role_arn when running this workflow."
+            exit 1
+          fi
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: eu-west-1
       - name: Fetch the caller identity
         run: |
