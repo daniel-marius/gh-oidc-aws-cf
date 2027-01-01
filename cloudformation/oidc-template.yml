@@ -1,0 +1,77 @@
+AWSTemplateFormatVersion: 2010-09-09
+Description: GitHub OIDC for GitHub to communicate with AWS
+
+Parameters:
+  # Match the repository component of GitHub's OIDC subject claim.
+  GitHubRepository:
+    Type: String
+    Description: GitHub repository as owner/repo, including immutable IDs if enabled
+  GitHubBranch:
+    Type: String
+    Default: main
+    Description: Branch allowed to assume the role
+
+Resources:
+  # CloudFormation generates a unique bucket name and retains it on stack deletion.
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+
+  GitHubActionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: 2012-10-17
+        Statement:
+          - Effect: Allow
+            Principal:
+              # Ref returns the provider ARN and establishes a creation dependency.
+              Federated: !Ref GitHubActionsOidcProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                # Trust jobs from this repository and branch, not a specific workflow.
+                'token.actions.githubusercontent.com:sub': !Sub 'repo:${GitHubRepository}:ref:refs/heads/${GitHubBranch}'
+                # The AWS credentials action requests this audience by default.
+                'token.actions.githubusercontent.com:aud': sts.amazonaws.com
+
+      Policies:
+        # Prevent credentials for this role from assuming another IAM role.
+        - PolicyName: OidcSafetyPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: OidcSafeties
+                Effect: Deny
+                Action:
+                  - sts:AssumeRole
+                Resource: "*"
+        # Allow uploading only the example's index.html object.
+        - PolicyName: GitHubActionsDeployPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: AllowS3Actions
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                Resource:
+                  - !Sub '${SiteBucket.Arn}/index.html'
+
+  # Registers GitHub as an OIDC issuer; IAM retrieves a thumbprint when omitted.
+  GitHubActionsOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      ClientIdList:
+        - sts.amazonaws.com
+      Url: https://token.actions.githubusercontent.com
+
+Outputs:
+  # Use these values for the AWS_ROLE_ARN and S3_BUCKET GitHub Actions variables.
+  RoleArn:
+    Description: Role ARN to configure in the GitHub repository
+    Value: !GetAtt GitHubActionRole.Arn
+  BucketName:
+    Description: Bucket name to configure in the GitHub repository
+    Value: !Ref SiteBucket
