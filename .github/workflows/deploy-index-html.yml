@@ -16,7 +16,9 @@ jobs:
       S3_BUCKET: ${{ vars.S3_BUCKET }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4.1.1
+        uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
