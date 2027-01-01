@@ -14,11 +14,13 @@ bucket without storing long-lived AWS credentials in GitHub.
      --stack-name github-oidc-demo \
      --region eu-west-1 \
      --capabilities CAPABILITY_IAM \
-     --parameter-overrides GitHubRepository=OWNER/REPO GitHubBranch=main
+     --parameter-overrides GitHubRepository=OWNER/REPO GitHubEnvironment=dev
    ```
 
-   Replace `OWNER/REPO` and, if necessary, `main` with the repository and branch
-   that will run the workflow. For repositories using immutable OIDC subject
+   Run this command again to update an existing stack.
+
+   Replace `OWNER/REPO` with the repository that will run the workflow.
+   For repositories using immutable OIDC subject
    claims, use `OWNER@OWNER_ID/REPO@REPO_ID` instead. See GitHub's
    [OIDC documentation](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
    for subject formats. The template creates the GitHub OIDC provider; an
@@ -32,11 +34,18 @@ bucket without storing long-lived AWS credentials in GitHub.
      --region eu-west-1 --query 'Stacks[0].Outputs' --output table
    ```
 
-3. In the GitHub repository's Actions variables, set `AWS_ROLE_ARN` to the
-   `RoleArn` output and `S3_BUCKET` to the `BucketName` output.
+3. In the GitHub repository's `dev` environment, set the Actions variables
+   `AWS_ROLE_ARN` to the `RoleArn` output and `S3_BUCKET` to the `BucketName`
+   output. Configure the environment's deployment branch rules to allow only
+   the intended branch, such as `main`.
 
 4. Commit and push the files, then run **Deploy Site** from the Actions tab,
-   selecting the configured branch. Only that branch is trusted by the role.
+   selecting the allowed branch.
+
+The IAM trust policy authorizes the `dev` environment rather than a specific
+branch. Without environment deployment branch rules, other branches that can
+use that environment can also assume the role. If you change the environment
+name, update both the stack parameter and the workflow job environments.
 
 The bucket remains private; this example uploads an object but does not publish
 an S3 website. CloudFormation retains the bucket when the stack is deleted, so
