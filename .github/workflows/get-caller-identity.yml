@@ -2,11 +2,6 @@ name: Get Caller Identity
 
 on:
   workflow_dispatch:
-    inputs:
-      aws_role_arn:
-        description: AWS role ARN (optional if AWS_ROLE_ARN is configured)
-        required: false
-        type: string
 
 jobs:
   get_caller_identity:
