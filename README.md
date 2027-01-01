@@ -39,8 +39,11 @@ bucket without storing long-lived AWS credentials in GitHub.
    output. Configure the environment's deployment branch rules to allow only
    the intended branch, such as `main`.
 
-4. Commit and push the files, then run **Deploy Site** from the Actions tab,
-   selecting the allowed branch.
+4. Commit and push the files, then run **Get Caller Identity** from the Actions
+   tab, selecting the allowed branch. If `AWS_ROLE_ARN` is not configured, enter
+   the stack's `RoleArn` output in the optional `aws_role_arn` input instead.
+   The input takes precedence over the variable. Run **Deploy Site** to upload
+   the example; it requires the environment variables configured in step 3.
 
 The IAM trust policy authorizes the `dev` environment rather than a specific
 branch. Without environment deployment branch rules, other branches that can
