@@ -17,6 +17,21 @@ bucket without storing long-lived AWS credentials in GitHub.
      --parameter-overrides GitHubRepository=OWNER/REPO GitHubEnvironment=dev
    ```
 
+   Alternatively, install the [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html)
+   and deploy the same template with:
+
+   ```sh
+   sam deploy \
+     --template-file cloudformation/oidc-template.yml \
+     --stack-name github-oidc-demo \
+     --region eu-west-1 \
+     --capabilities CAPABILITY_IAM \
+     --resolve-s3 \
+     --parameter-overrides GitHubRepository=OWNER/REPO GitHubEnvironment=dev
+   ```
+
+   SAM may create a separate managed S3 bucket for deployment artifacts.
+
    Run this command again to update an existing stack.
 
    Replace `OWNER/REPO` with the repository that will run the workflow.
@@ -61,8 +76,13 @@ Delete the stack when it is no longer needed:
 aws cloudformation delete-stack --stack-name github-oidc-demo --region eu-west-1
 ```
 
+Alternatively, if using SAM:
+
+```sh
+sam delete --stack-name github-oidc-demo --region eu-west-1
+```
+
 This also deletes the stack's OIDC provider, so check that no other roles depend
-on it. The stack empties and deletes the bucket, permanently removing all
-objects and object versions. Update an existing stack with this template before
-deleting it. Bucket cleanup can fail if deletion is blocked or takes longer than
-the cleanup function's 15-minute timeout.
+on it. The current template retains the site bucket; empty and delete it
+separately when it is no longer needed. SAM's managed deployment bucket, if
+created, is separate from the site bucket.
