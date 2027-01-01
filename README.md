@@ -51,5 +51,18 @@ use that environment can also assume the role. If you change the environment
 name, update both the stack parameter and the workflow job environments.
 
 The bucket remains private; this example uploads an object but does not publish
-an S3 website. CloudFormation retains the bucket when the stack is deleted, so
-remove its contents and delete it separately when it is no longer needed.
+an S3 website.
+
+## Cleanup
+
+Delete the stack when it is no longer needed:
+
+```sh
+aws cloudformation delete-stack --stack-name github-oidc-demo --region eu-west-1
+```
+
+This also deletes the stack's OIDC provider, so check that no other roles depend
+on it. The stack empties and deletes the bucket, permanently removing all
+objects and object versions. Update an existing stack with this template before
+deleting it. Bucket cleanup can fail if deletion is blocked or takes longer than
+the cleanup function's 15-minute timeout.
