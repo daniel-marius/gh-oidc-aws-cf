@@ -15,14 +15,16 @@ jobs:
       AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
       S3_BUCKET: ${{ vars.S3_BUCKET }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Download repository archive
         env:
-          GIT_CONFIG_COUNT: 1
-          GIT_CONFIG_KEY_0: init.defaultObjectFormat
-          GIT_CONFIG_VALUE_0: sha1
-        with:
-          ref: main
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --location \
+            --header "Authorization: Bearer ${GITHUB_TOKEN}" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/main" \
+            --output repository.tar.gz
+          tar --extract --gzip --file repository.tar.gz --strip-components=1
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
